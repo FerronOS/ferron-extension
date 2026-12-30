@@ -1,0 +1,5 @@
+schema = 1
+id = "calendar-widget"
+name = "Calendar"
+kind = "widget"
+version = "0.1.0"

@@ -1,0 +1,7 @@
+[workspace]
+resolver = "3"
+members = ["crates/*"]
+
+[workspace.dependencies]
+ferron-ui = { path = "../../aether/crates/ferron-ui" }
+ferron-themes = { path = "../../aether/crates/ferron-themes" }

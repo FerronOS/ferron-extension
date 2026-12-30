@@ -1,0 +1,5 @@
+schema = 1
+id = "ram-topbar"
+name = "RAM usage"
+kind = "topbar"
+version = "0.1.0"
