@@ -1,10 +1,9 @@
 //! Shared CPU and RAM dropdown, adapted from jeganxthan/Ferron#54.
 use ferron_themes::ThemeKind;
 use ferron_ui::{
-    dark_blur,
+    GlassStyle, draw_glass,
     font::Fonts,
     gfx::{Canvas, Color, Rect},
-    white_blur,
 };
 use std::{ffi::CString, fs, mem::MaybeUninit};
 
@@ -261,7 +260,7 @@ pub fn draw_popup(
     let card = Rect::new(pad, pad, cv.w - pad * 2, cv.h - pad * 2);
     let (text, muted, track_color, accent) = match theme {
         ThemeKind::Black => {
-            dark_blur(cv, card, 15.0 * scale);
+            draw_glass(cv, card, 15.0 * scale, &GlassStyle::dark().without_shadow());
             (
                 Color::WHITE,
                 Color::rgba(255, 255, 255, 188),
@@ -270,7 +269,12 @@ pub fn draw_popup(
             )
         }
         ThemeKind::White => {
-            white_blur(cv, card, 15.0 * scale);
+            draw_glass(
+                cv,
+                card,
+                15.0 * scale,
+                &GlassStyle::light().without_shadow(),
+            );
             (
                 Color::rgb(24, 27, 33),
                 Color::rgba(24, 27, 33, 175),
@@ -443,6 +447,11 @@ mod tests {
             let mut pixels = vec![0u32; (w * h) as usize];
             let mut cv = Canvas::new(&mut pixels, w, h);
             draw_popup(&mut cv, &mut fonts, &snap, 1.0, theme);
+            assert!(cv.blur_rects.len() > 0);
+            for row in pixels.chunks_exact(w as usize) {
+                assert!(row[..POPUP_PAD as usize].iter().all(|&p| p == 0));
+                assert!(row[(w - POPUP_PAD) as usize..].iter().all(|&p| p == 0));
+            }
             assert!(pixels.iter().any(|&p| p != 0));
         }
     }
