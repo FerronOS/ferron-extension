@@ -1,3 +1,4 @@
+pub mod monitor;
 fn cpu_ticks(stat: &str) -> Option<(u64, u64)> {
     let mut fields = stat.lines().next()?.split_whitespace();
     if fields.next()? != "cpu" {

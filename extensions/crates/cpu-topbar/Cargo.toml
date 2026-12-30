@@ -1,6 +1,10 @@
 [package]
 name = "ferron-cpu-topbar"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2024"
 
 [dependencies]
+ferron-ui.workspace = true
+ferron-themes.workspace = true
+ferron-ram-topbar = {path="../ram-topbar"}
+libc = "0.2"
