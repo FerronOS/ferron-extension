@@ -1,0 +1,5 @@
+schema = 1
+id = "claude-topbar"
+name = "Claude Code limits"
+kind = "topbar"
+version = "0.1.0"
