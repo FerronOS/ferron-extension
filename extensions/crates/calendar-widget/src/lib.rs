@@ -6,6 +6,7 @@ use ferron_ui::{
 };
 mod month;
 pub use month::Month;
+pub const WIDTH: i32 = 212;
 pub struct Calendar(pub Month);
 
 impl Calendar {
@@ -32,7 +33,7 @@ impl Calendar {
         top: i32,
     ) {
         let height = self.height();
-        let panel_width = 212;
+        let panel_width = WIDTH;
         let s = cv.scale;
         let px = |n: i32| (n as f32 * s).round() as i32;
         let dark = theme == ThemeKind::Black;

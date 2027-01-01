@@ -1,5 +1,7 @@
-schema = 1
+schema = 2
 id = "codex-topbar"
 name = "Codex limits"
 kind = "topbar"
-version = "0.1.0"
+version = "0.2.0"
+description = "5-hour limit ring with a dropdown for weekly resets, from local Codex session logs."
+keywords = ["quota", "usage", "5h", "weekly", "reset"]

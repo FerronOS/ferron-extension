@@ -1,9 +1,4 @@
-fn percent(total: u64, unused: u64) -> Option<u8> {
-    if total == 0 {
-        return None;
-    }
-    Some((100. * total.checked_sub(unused)? as f64 / total as f64).round() as u8)
-}
+use crate::cpu::percent;
 
 fn ram_details(info: &str) -> Option<(f32, f32, u8)> {
     let field = |key: &str| {
@@ -19,10 +14,6 @@ fn ram_details(info: &str) -> Option<(f32, f32, u8)> {
     let pct = percent(total, available)?;
     const GIB: f32 = 1024. * 1024.;
     Some(((total - available) as f32 / GIB, total as f32 / GIB, pct))
-}
-
-pub fn sample() -> Option<u8> {
-    details().map(|(_, _, pct)| pct)
 }
 
 pub fn details() -> Option<(f32, f32, u8)> {

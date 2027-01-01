@@ -18,7 +18,6 @@ pub struct Weather {
     pub card: Option<Arc<Card>>,
     pending: Option<mpsc::Receiver<Option<Card>>>,
     next: Option<Instant>,
-    pub revision: u64,
 }
 
 pub struct Card {
@@ -36,20 +35,18 @@ struct Reading {
 }
 
 impl Weather {
-    pub fn update(&mut self, city: &str) -> bool {
+    pub fn update(&mut self, city: &str) {
         let city = city.trim();
-        let mut changed = false;
         if city != self.city {
             self.city = city.into();
             self.card = None;
             self.pending = None;
             self.next = None;
-            changed = true;
         }
         if let Some(rx) = &self.pending {
             let result = match rx.try_recv() {
                 Ok(data) => data,
-                Err(mpsc::TryRecvError::Empty) => return false,
+                Err(mpsc::TryRecvError::Empty) => return,
                 Err(mpsc::TryRecvError::Disconnected) => None,
             };
             self.pending = None;
@@ -60,7 +57,6 @@ impl Weather {
                 data: None,
                 status: "Weather unavailable",
             })));
-            changed = true;
         }
         if !city.is_empty() && self.next.is_none_or(|time| Instant::now() >= time) {
             if self.card.is_none() {
@@ -85,10 +81,6 @@ impl Weather {
                     let _ = tx.send(data);
                 });
         }
-        if changed {
-            self.revision = self.revision.wrapping_add(1);
-        }
-        changed
     }
 }
 
@@ -143,11 +135,19 @@ fn condition(code: u64) -> &'static str {
 }
 
 impl Card {
-    pub fn loading(city: &str) -> Self {
+    /// Example forecast for the Settings preview.
+    pub fn sample() -> Self {
         Self {
-            city: city.into(),
-            data: None,
-            status: "Updating…",
+            city: "Weather".into(),
+            status: "",
+            data: Some(Reading {
+                temperature: 24.,
+                low: 18.,
+                high: 27.,
+                humidity: 62.,
+                code: 2,
+                day: true,
+            }),
         }
     }
 

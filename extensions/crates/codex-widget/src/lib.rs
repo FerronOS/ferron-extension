@@ -210,20 +210,13 @@ pub struct Card {
 #[derive(Default)]
 pub struct Tracker {
     pub card: Card,
-    pub revision: u64,
     pending: Option<thread::JoinHandle<Option<Sample>>>,
     next: Option<Instant>,
 }
 
 impl Tracker {
-    pub fn update(&mut self, enabled: bool) -> bool {
-        if !enabled {
-            if self.next.is_some() {
-                *self = Self::default();
-            }
-            return false;
-        }
-        let before = self.card;
+    /// Returns immediately. A worker thread reads the files.
+    pub fn update(&mut self) {
         if self.pending.as_ref().is_some_and(|job| job.is_finished()) {
             if let Some(result) = self.pending.take().and_then(|job| job.join().ok()) {
                 self.card.sample = result;
@@ -237,12 +230,6 @@ impl Tracker {
             self.next = Some(Instant::now() + Duration::from_secs(60));
         }
         self.card.tick(Utc::now().timestamp());
-        if self.card != before {
-            self.revision = self.revision.wrapping_add(1);
-            true
-        } else {
-            false
-        }
     }
 }
 
@@ -269,6 +256,21 @@ impl Card {
             .map(|slot| slot.map_or(0, |q| (q.reset - now).max(0).saturating_add(59) / 60));
     }
 
+    /// Example limits for the Settings preview.
+    pub fn sample() -> Self {
+        Self {
+            sample: Some(Sample {
+                timestamp: 0,
+                windows: [82, 64].map(|remaining| {
+                    Some(Quota {
+                        remaining,
+                        reset: 0,
+                    })
+                }),
+            }),
+            minutes: [192, 6100],
+        }
+    }
     pub fn remaining(&self) -> Option<u8> {
         self.window(0).map(|(q, _)| q.remaining)
     }
@@ -554,12 +556,5 @@ mod tests {
             assert_eq!(pixels[12 * 24 + 1] != 0, left);
             assert_eq!(pixels[12 * 24 + 12], 0);
         }
-    }
-
-    #[test]
-    fn inactive_tracker_stays_idle() {
-        let mut tracker = Tracker::default();
-        assert!(!tracker.update(false));
-        assert!(tracker.pending.is_none() && tracker.next.is_none());
     }
 }

@@ -1,5 +1,12 @@
-schema = 1
+schema = 2
 id = "weather-widget"
 name = "Weather"
 kind = "widget"
-version = "0.1.0"
+version = "0.2.0"
+description = "Weather in °C via Open-Meteo. Your city is sent when enabled."
+keywords = ["forecast", "temperature"]
+
+[[settings]]
+key = "city"
+label = "City"
+required = true

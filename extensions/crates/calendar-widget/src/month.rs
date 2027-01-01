@@ -1,4 +1,4 @@
-// Both the Settings preview and the two shell surfaces use the same Monday-first grid.
+// A Monday-first month grid.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Month {
     pub title: &'static str,

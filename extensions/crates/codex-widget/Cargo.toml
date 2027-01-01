@@ -1,9 +1,10 @@
 [package]
 name = "ferron-codex-widget"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2024"
 
 [dependencies]
+ferron-extension-sdk.workspace = true
 ferron-ui.workspace = true
 ferron-themes.workspace = true
 chrono = "0.4"

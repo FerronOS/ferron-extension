@@ -1,10 +1,9 @@
 [package]
 name = "ferron-cpu-topbar"
-version = "0.2.0"
+version = "0.3.0"
 edition = "2024"
 
 [dependencies]
+ferron-extension-sdk.workspace = true
+ferron-system-monitor = {path="../../shared/system-monitor"}
 ferron-ui.workspace = true
-ferron-themes.workspace = true
-ferron-ram-topbar = {path="../ram-topbar"}
-libc = "0.2"

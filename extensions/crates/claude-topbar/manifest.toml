@@ -1,5 +1,15 @@
-schema = 1
+schema = 2
 id = "claude-topbar"
 name = "Claude Code limits"
 kind = "topbar"
-version = "0.1.0"
+version = "0.2.0"
+description = "5-hour and weekly limits, shared through the Claude Code status line. Only usage and reset times are saved locally."
+keywords = ["quota", "usage", "5h", "weekly", "reset"]
+
+[[actions]]
+id = "connect"
+label = "Connect Claude Code"
+
+[[actions]]
+id = "disconnect"
+label = "Disconnect"

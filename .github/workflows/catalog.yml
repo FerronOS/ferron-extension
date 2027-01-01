@@ -7,20 +7,50 @@ on:
 permissions:
   contents: read
 jobs:
-  validate:
-    runs-on: ubuntu-latest
+  build:
+    # Same image as Ferron releases, so the binaries need the same glibc.
+    runs-on: ubuntu-24.04
+    env:
+      CARGO_INCREMENTAL: 0
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - run: python3 -I extensions/catalog.py
+          path: ferron-extension
+      # Drawing code from Ferron. Update this commit to pick up UI changes.
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          repository: jeganxthan/Ferron
+          ref: 941230665ba7d8eb565de05ad176b625c0a390ba
+          path: aether
+          # src is the root package, which Cargo needs to load the workspace.
+          sparse-checkout: |
+            crates/ferron-ui
+            crates/ferron-themes
+            src
+      - name: Validate manifests
+        run: python3 -I ferron-extension/extensions/catalog.py
+      - name: Install Rust and preview fonts
+        run: |
+          rustup toolchain install stable --profile minimal && rustup default stable
+          sudo apt-get update
+          sudo apt-get install -y fontconfig fonts-inter
+      - name: Test
+        working-directory: ferron-extension/extensions
+        run: cargo test --workspace --locked
+      - name: Build
+        working-directory: ferron-extension/extensions
+        run: cargo build --workspace --release --locked
+      - name: Package binaries, checksums and previews
+        run: python3 -I ferron-extension/extensions/catalog.py package
       - if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@v5
         with:
-          path: extensions/public
+          path: ferron-extension/extensions/public
   publish:
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
-    needs: validate
+    needs: build
     runs-on: ubuntu-latest
     concurrency: pages
     permissions:

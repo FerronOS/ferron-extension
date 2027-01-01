@@ -1,32 +1,64 @@
 # Ferron extensions
 
-Keep this checkout beside the Ferron source directory named `aether`. The native renderers use its ferron-ui and ferron-themes crates. Cargo uses the local checkouts. Settings compiles the CPUI preview modules separately. The catalog builder only needs Python 3.11+.
+Each extension is a small program. GitHub Actions builds it, Ferron Settings downloads it, and the shell runs it and shows the pictures it draws. A new extension or version does not need a Ferron release.
+
+```
+push to main → Actions: validate, test, build, checksum, preview → GitHub Pages
+Settings: catalog.json → Install → verify SHA-256 → ~/.local/share/ferron/extensions/<id>/
+Shell: starts <id>/extension serve → requests a frame about every 2 seconds
+```
 
 ## Publisher setup
 
-1. Push this workspace to `FerronOS/ferron-extension` on branch `main`.
+1. Push to `FerronOS/ferron-extension` on branch `main`.
 2. In repository Settings → Pages → Build and deployment choose GitHub Actions.
-3. Under Actions → Extension catalog run the workflow on main if the first push preceded Pages setup. Verify https://ferronos.github.io/ferron-extension/catalog.json.
-4. Require review on main, including changes to workflows, the generator and any native code. Restrict the github-pages environment to main.
+3. Verify https://ferronos.github.io/ferron-extension/v2/catalog.json after the workflow finishes.
+4. Require review on main and restrict the github-pages environment to main.
 
-Every pull request validates manifests. Merges and pushes to main publish a fresh catalog. A local git pull alone does not dispatch Actions. From the extensions directory run `python3 -I catalog.py` after pulling for local testing. To preview unpublished data, launch Settings with `FERRON_CATALOG_FILE="$PWD/public/catalog.json" ferron-settings`.
+**Review is the security boundary.** An installed extension is a native program with the same access as the user. The checksum detects damaged or mismatched downloads. It does not protect against a malicious change that was merged, or against a compromised repository. Review code, dependencies, the workflow and `catalog.py` before merging.
 
-## Submissions
+Binaries are built for x86_64 Linux on Ubuntu 24.04, like Ferron releases. `v2/catalog.json` is the current catalog. `catalog.json` is a list of names for older Ferron releases with built-in extensions.
 
-Copy one crate under crates/. Match its folder name to the manifest id and Cargo package name (prefix the latter with ferron-). Use schema 1, a short name, kind widget or topbar, and a matching numeric x.y.z version. The id ends with the kind. Bump the version for each release. Open a pull request. Run catalog.py to check it locally.
+## Write an extension
 
-Settings downloads metadata only. Install saves a validated component descriptor and enables placement or top-bar selection. Calendar uses local time. Weather sends a configured city to Open-Meteo. Codex reads local session usage. CPU and RAM sample procfs. Native implementations are trusted at build time. A new renderer requires a reviewed Ferron integration and release before it can run. Catalog updates cannot supply code, shell commands or download URLs.
+Copy a crate under `crates/`. The folder name is the id and ends with `-widget` or `-topbar`. The Cargo package is named `ferron-<id>`. Implement `Extension` from `sdk/`: `size` and `draw` for the surfaces `Bar`, `Card` and `Popup`, `update` to refresh data without blocking, and `sample` with made-up data for the preview. Code used by several extensions goes under `shared/`.
+
+`manifest.toml`:
+
+```toml
+schema = 2
+id = "weather-widget"
+name = "Weather"
+kind = "widget"            # or topbar
+version = "0.2.0"          # same as Cargo.toml, raise it for every release
+description = "Shown in Settings."
+keywords = ["forecast"]    # optional, for search
+
+[[settings]]               # optional, a text field passed in every request
+key = "city"
+label = "City"
+required = true
+
+[[actions]]                # optional, a button that runs `<program> action connect`
+id = "connect"
+label = "Connect"
+```
+
+Settings offers an update when the published version is higher than the installed one.
+
+## Build and try locally
+
+Keep this checkout beside the Ferron source directory named `aether`, which provides ferron-ui and ferron-themes. Actions uses the Ferron commit pinned in `.github/workflows/catalog.yml`. Raise it to pick up UI changes.
+
+```sh
+cargo test --workspace
+cargo build --release --workspace
+python3 -I catalog.py package
+FERRON_CATALOG_DIR="$PWD/public/v2" ferron-settings --widgets
+```
 
 ## Claude Code
 
-Install Claude Code usage in Widgets or Claude Code limits in Top Bar.
-Choose **Connect Claude Code** in either section and restart Claude Code.
-This adds the command `ferron-shell --claude-status` to Claude Code's status line.
-The shell must be on PATH. Disconnect removes just the Ferron status line.
-Custom status lines are preserved. For a custom script, send a copy of its
-original JSON input to this command and discard its stdout.
+Install Claude Code usage in Widgets or Claude Code limits in Top Bar, choose **Configure**, then **Connect Claude Code**, and restart Claude Code. This adds the command `ferron-shell --claude-status` to Claude Code's status line. The shell passes it on to the installed extension and must be on PATH. Disconnect removes just the Ferron status line. Custom status lines are preserved. For a custom script, send a copy of its original JSON input to this command and discard its stdout.
 
-Ferron caches only remaining percentages, reset timestamps and the update time
-in `$XDG_CACHE_HOME/ferron/claude-usage.json` (default `~/.cache/ferron`).
-Limits depend on the data Claude Code supplies. An em dash indicates missing
-or expired data. The orange mark uses the [Claude SVG from Simple Icons](https://github.com/simple-icons/simple-icons/blob/develop/icons/claude.svg).
+Only remaining percentages, reset timestamps and the update time are cached, in `$XDG_CACHE_HOME/ferron/claude-usage.json` (default `~/.cache/ferron`). Limits depend on the data Claude Code supplies. An em dash indicates missing or expired data. The orange mark uses the [Claude SVG from Simple Icons](https://github.com/simple-icons/simple-icons/blob/develop/icons/claude.svg).

@@ -1,5 +1,7 @@
-schema = 1
+schema = 2
 id = "calendar-widget"
 name = "Calendar"
 kind = "widget"
-version = "0.1.0"
+version = "0.2.0"
+description = "This month at a glance, from local time."
+keywords = ["month", "date"]

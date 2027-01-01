@@ -1,5 +1,7 @@
-schema = 1
+schema = 2
 id = "ram-topbar"
 name = "RAM usage"
 kind = "topbar"
-version = "0.2.0"
+version = "0.3.0"
+description = "RAM load with a short history and a system monitor dropdown."
+keywords = ["system", "monitor", "performance"]

@@ -1,5 +1,7 @@
-schema = 1
+schema = 2
 id = "cpu-topbar"
 name = "CPU usage"
 kind = "topbar"
-version = "0.2.0"
+version = "0.3.0"
+description = "CPU load with a short history and a system monitor dropdown."
+keywords = ["system", "monitor", "performance"]

@@ -1,4 +1,3 @@
-pub mod monitor;
 fn cpu_ticks(stat: &str) -> Option<(u64, u64)> {
     let mut fields = stat.lines().next()?.split_whitespace();
     if fields.next()? != "cpu" {
@@ -12,7 +11,7 @@ fn cpu_ticks(stat: &str) -> Option<(u64, u64)> {
     Some((ticks.iter().sum(), ticks[3] + ticks[4]))
 }
 
-fn percent(total: u64, unused: u64) -> Option<u8> {
+pub(crate) fn percent(total: u64, unused: u64) -> Option<u8> {
     if total == 0 {
         return None;
     }

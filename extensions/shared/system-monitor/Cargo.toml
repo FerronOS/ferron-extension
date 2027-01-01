@@ -1,0 +1,10 @@
+[package]
+name = "ferron-system-monitor"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+ferron-extension-sdk.workspace = true
+ferron-ui.workspace = true
+ferron-themes.workspace = true
+libc = "0.2"

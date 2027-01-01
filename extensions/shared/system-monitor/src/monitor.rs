@@ -177,7 +177,7 @@ fn read_mount(mount: &'static str) -> Option<(u64, MountUsage)> {
     }
     let avail = (st.f_bavail as u64).saturating_mul(frsize);
     let used = total.saturating_sub(avail);
-    let pct = super::percent(total, avail)?;
+    let pct = crate::cpu::percent(total, avail)?;
     let gib = (1024.0_f64).powi(3);
     Some((
         st.f_fsid as u64,
@@ -390,7 +390,7 @@ pub fn draw_popup(
 
 impl SystemSnapshot {
     pub fn read(cpu_percent: Option<u8>) -> Self {
-        let (ram_used_gib, ram_total_gib, ram_percent) = ferron_ram_topbar::details()
+        let (ram_used_gib, ram_total_gib, ram_percent) = crate::ram::details()
             .map_or((None, None, None), |(used, total, pct)| {
                 (Some(used), Some(total), Some(pct))
             });

@@ -1,5 +1,7 @@
 //! Local Claude Code status-line snapshots. Never read session text or credentials.
+mod connect;
 use chrono::{DateTime, Local, Utc};
+pub use connect::action;
 pub use ferron_codex_widget::ring;
 use ferron_themes::ThemeKind;
 use ferron_ui::{
@@ -68,7 +70,7 @@ fn parse(input: &serde_json::Value, now: i64) -> Card {
 }
 
 /// Status line command. Persist only the two derived limits and snapshot time.
-pub fn status_line() -> io::Result<()> {
+fn status_line() -> io::Result<()> {
     use std::os::unix::fs::OpenOptionsExt;
     let input: serde_json::Value = serde_json::from_reader(io::stdin().lock().take(1024 * 1024))?;
     let card = parse(&input, Utc::now().timestamp());
@@ -96,21 +98,21 @@ pub fn status_line() -> io::Result<()> {
     result
 }
 
+/// Commands the shell forwards to this extension.
+pub fn command(name: &str) -> Option<io::Result<()>> {
+    (name == "status").then(status_line)
+}
+
 #[derive(Default)]
 pub struct Tracker {
     pub card: Card,
-    pub revision: u64,
     next: Option<Instant>,
     pending: Option<std::thread::JoinHandle<Card>>,
 }
 
 impl Tracker {
-    pub fn update(&mut self, enabled: bool) -> bool {
-        if !enabled {
-            *self = Self::default();
-            return false;
-        }
-        let before = self.card;
+    /// Returns immediately. A worker thread reads the files.
+    pub fn update(&mut self) {
         if self.pending.as_ref().is_some_and(|p| p.is_finished()) {
             self.card = self.pending.take().unwrap().join().unwrap_or_default();
         }
@@ -128,11 +130,6 @@ impl Tracker {
                 .ok();
         }
         self.card.tick(Utc::now().timestamp());
-        if self.card == before {
-            return false;
-        }
-        self.revision = self.revision.wrapping_add(1);
-        true
     }
 }
 
@@ -141,6 +138,14 @@ impl Card {
         for (i, slot) in self.limits.iter_mut().enumerate() {
             *slot = slot.filter(|l| l.reset > now && l.left <= 100);
             self.minutes[i] = slot.map_or(0, |l| (l.reset - now).saturating_add(59) / 60);
+        }
+    }
+    /// Example limits for the Settings preview.
+    pub fn sample() -> Self {
+        Self {
+            updated: 0,
+            limits: [(78, 1), (42, 2)].map(|(left, reset)| Some(Limit { left, reset })),
+            minutes: [134, 4800],
         }
     }
     pub fn remaining(&self) -> Option<u8> {

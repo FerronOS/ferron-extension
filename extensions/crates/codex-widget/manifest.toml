@@ -1,5 +1,7 @@
-schema = 1
+schema = 2
 id = "codex-widget"
 name = "Codex usage"
 kind = "widget"
-version = "0.1.0"
+version = "0.2.0"
+description = "Percentage left and reset time for each limit, from local Codex session logs."
+keywords = ["quota", "limit", "5h", "weekly", "reset"]
