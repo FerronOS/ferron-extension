@@ -1,0 +1,13 @@
+[package]
+name = "ferron-antigravity-widget"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+ferron-extension-sdk.workspace = true
+ferron-ui.workspace = true
+ferron-themes.workspace = true
+chrono = "0.4"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+ferron-codex-widget = { path = "../codex-widget" }

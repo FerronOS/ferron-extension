@@ -1,0 +1,7 @@
+schema = 2
+id = "antigravity-widget"
+name = "Antigravity usage"
+kind = "widget"
+version = "0.1.0"
+description = "5-hour and weekly limits for Gemini and Claude/GPT models, queried from the Antigravity CLI."
+keywords = ["quota", "limit", "5h", "weekly", "reset", "gemini", "agy"]
