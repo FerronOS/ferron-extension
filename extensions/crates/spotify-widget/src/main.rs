@@ -102,8 +102,8 @@ impl Extension for Spotify {
         cv.add_blur_rounded_rect(bounds, 20. * s);
         cv.fill_rounded_rect(bounds, 20. * s, bg);
         let (title, artist, state) = match &self.status {
-            Status::Loading => ("Connecting…", "Looking for Spotify Desktop", ""),
-            Status::Offline => ("Spotify is closed", "Open Spotify Desktop to listen", ""),
+            Status::Loading => ("Connecting…", "Looking for Spotify", ""),
+            Status::Offline => ("No Spotify session", "Play Spotify on desktop or web", ""),
             Status::Unavailable => ("Player unavailable", "Waiting for the desktop session", ""),
             Status::Idle => ("Nothing playing", "Choose a track in Spotify", ""),
             Status::Song(t) => (

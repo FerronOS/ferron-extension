@@ -1,9 +1,10 @@
 [package]
 name = "ferron-spotify-widget"
-version = "0.1.0"
+version = "0.2.1"
 edition = "2024"
 
 [dependencies]
 ferron-extension-sdk.workspace = true
 ferron-ui.workspace = true
 zbus = "5"
+url = "2"

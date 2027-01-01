@@ -2,9 +2,9 @@ schema = 2
 id = "spotify-widget"
 name = "Spotify"
 kind = "widget"
-version = "0.1.0"
-description = "Show the track, artist and progress from Spotify Desktop. Playback controls are available in Configure."
-keywords = ["music", "audio", "now playing", "media", "mpris"]
+version = "0.2.1"
+description = "Show the track, artist and progress from Spotify Desktop or Spotify Web via MPRIS. Playback controls are available in Configure."
+keywords = ["music", "audio", "now playing", "media", "mpris", "web", "browser"]
 
 [[actions]]
 id = "previous"

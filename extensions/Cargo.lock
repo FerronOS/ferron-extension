@@ -543,10 +543,11 @@ dependencies = [
 
 [[package]]
 name = "ferron-spotify-widget"
-version = "0.1.0"
+version = "0.2.1"
 dependencies = [
  "ferron-extension-sdk",
  "ferron-ui",
+ "url",
  "zbus",
 ]
 

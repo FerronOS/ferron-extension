@@ -1,0 +1,12 @@
+{
+  "manifest_version": 3,
+  "name": "Ferron Spotify Web",
+  "version": "0.2.1",
+  "description": "Identify Spotify Web in Linux media controls for Ferron's Spotify widget.",
+  "content_scripts": [{
+    "matches": ["https://open.spotify.com/*"],
+    "js": ["identify.user.js"],
+    "world": "MAIN",
+    "run_at": "document_idle"
+  }]
+}

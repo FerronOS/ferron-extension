@@ -54,19 +54,91 @@ fn spotify(name: &str) -> bool {
             .is_some_and(|suffix| suffix.starts_with('.'))
 }
 
-// Resolve a running player to its unique owner. Polling never launches an app.
-fn owner(bus: &Connection) -> zbus::Result<Option<String>> {
-    let dbus = DBusProxy::new(bus)?;
-    let names = dbus.list_names()?;
-    let Some(name) = names
-        .iter()
-        .filter(|n| spotify(n.as_str()))
-        .min_by_key(|n| n.len())
-    else {
-        return Ok(None);
+// Browsers may export a blob URL or omit the page URL entirely.
+// The optional Spotify Web helper adds this suffix to Media Session titles.
+const WEB_SUFFIX: &str = " · Spotify Web";
+
+fn web_source(page: &str, art: &str, title: &str) -> bool {
+    let host_matches = |raw: &str, hosts: &[&str]| {
+        url::Url::parse(raw).is_ok_and(|url| {
+            url.scheme() == "https" && url.host_str().is_some_and(|h| hosts.contains(&h))
+        })
     };
-    let unique = dbus.get_name_owner(name.as_str().try_into()?)?;
-    Ok(Some(unique.to_string()))
+    let page = page.trim();
+    let spotify_page = |raw| host_matches(raw, &["open.spotify.com", "play.spotify.com"]);
+    if let Some(origin) = page.strip_prefix("blob:") {
+        return spotify_page(origin);
+    }
+    if !page.is_empty() && page != "about:blank" {
+        return spotify_page(page)
+            || page.starts_with("spotify:track:")
+            || page.starts_with("spotify:episode:");
+    }
+    title.ends_with(WEB_SUFFIX)
+        || (art.starts_with("https://")
+            && host_matches(
+                art,
+                &[
+                    "i.scdn.co",
+                    "i.scdn.com",
+                    "image-cdn-ak.spotifycdn.com",
+                    "image-cdn-fa.spotifycdn.com",
+                ],
+            ))
+}
+
+fn priority(status: &Status, desktop: bool) -> (u8, bool) {
+    let rank = match status {
+        Status::Song(track) if track.playing => 2,
+        Status::Song(_) => 1,
+        _ => 0,
+    };
+    (rank, desktop)
+}
+
+// Both display and controls use a fresh selection. Unique bus names avoid
+// activating applications or sending a command to a replacement process.
+fn select(bus: &Connection) -> zbus::Result<Option<(String, Status)>> {
+    let dbus = DBusProxy::new(bus)?;
+    let mut names = dbus.list_names()?;
+    names.retain(|n| n.as_str().starts_with("org.mpris.MediaPlayer2."));
+    names.sort_by(|a, b| {
+        spotify(b.as_str())
+            .cmp(&spotify(a.as_str()))
+            .then_with(|| a.as_str().cmp(b.as_str()))
+    });
+    let mut best = None;
+    let mut rank = None;
+    for name in names {
+        let desktop = spotify(name.as_str());
+        let Ok(unique) = dbus.get_name_owner(name.as_str().try_into()?) else {
+            continue;
+        };
+        let Ok(reply) = bus.call_method(
+            Some(unique.as_str()),
+            PATH,
+            Some("org.freedesktop.DBus.Properties"),
+            "GetAll",
+            &(INTERFACE,),
+        ) else {
+            continue;
+        };
+        let Ok(props) = reply.body().deserialize::<Properties>() else {
+            continue;
+        };
+        let Some(status) = decode(props, desktop) else {
+            continue;
+        };
+        let score = priority(&status, desktop);
+        if rank.is_none_or(|previous| score > previous) {
+            best = Some((unique.to_string(), status));
+            rank = Some(score);
+            if score.0 == 2 {
+                break;
+            }
+        }
+    }
+    Ok(best)
 }
 
 fn clean(text: String) -> String {
@@ -78,32 +150,51 @@ fn clean(text: String) -> String {
         .to_owned()
 }
 
-fn decode(mut props: Properties) -> Status {
+fn decode(mut props: Properties, desktop: bool) -> Option<Status> {
     let state = props
         .remove("PlaybackStatus")
         .and_then(|v| String::try_from(v).ok());
     if !matches!(state.as_deref(), Some("Playing" | "Paused")) {
-        return Status::Idle;
+        return desktop.then_some(Status::Idle);
     }
     let Some(mut meta) = props
         .remove("Metadata")
         .and_then(|v| Properties::try_from(v).ok())
     else {
-        return Status::Idle;
+        return desktop.then_some(Status::Idle);
     };
-    let title = clean(
-        meta.remove("xesam:title")
-            .and_then(|v| String::try_from(v).ok())
-            .unwrap_or_default(),
-    );
+    let title = meta
+        .remove("xesam:title")
+        .and_then(|v| String::try_from(v).ok())
+        .unwrap_or_default();
+    let title = if desktop {
+        clean(title)
+    } else {
+        let field = |key: &str| {
+            meta.get(key)
+                .and_then(|v| <&str>::try_from(v).ok())
+                .unwrap_or_default()
+        };
+        if !web_source(field("xesam:url"), field("mpris:artUrl"), &title) {
+            return None;
+        }
+        clean(title.strip_suffix(WEB_SUFFIX).unwrap_or(&title).to_owned())
+    };
     if title.is_empty() {
-        return Status::Idle;
+        return desktop.then_some(Status::Idle);
     }
     let artist = meta
         .remove("xesam:artist")
-        .and_then(|v| Vec::<String>::try_from(v).ok())
-        .unwrap_or_default()
-        .join(", ");
+        .and_then(|v| {
+            // Some browser bridges report one string instead of an artist array.
+            if let Ok(single) = <&str>::try_from(&v) {
+                return Some(single.to_owned());
+            }
+            Vec::<String>::try_from(v)
+                .ok()
+                .map(|names| names.join(", "))
+        })
+        .unwrap_or_default();
     let artist = if artist.trim().is_empty() {
         meta.remove("xesam:album")
             .and_then(|v| String::try_from(v).ok())
@@ -112,28 +203,18 @@ fn decode(mut props: Properties) -> Status {
         artist
     };
     let seconds = |v: OwnedValue| i64::try_from(v).ok().map(|us| us.max(0) as u64 / 1_000_000);
-    Status::Song(Track {
+    Some(Status::Song(Track {
         title,
         artist: clean(artist),
         playing: state.as_deref() == Some("Playing"),
         position: props.remove("Position").and_then(seconds),
         duration: meta.remove("mpris:length").and_then(seconds).unwrap_or(0),
         updated: Instant::now(),
-    })
+    }))
 }
 
 fn read(bus: &Connection) -> zbus::Result<Status> {
-    let Some(player) = owner(bus)? else {
-        return Ok(Status::Offline);
-    };
-    let reply = bus.call_method(
-        Some(player.as_str()),
-        PATH,
-        Some("org.freedesktop.DBus.Properties"),
-        "GetAll",
-        &(INTERFACE,),
-    )?;
-    Ok(decode(reply.body().deserialize()?))
+    Ok(select(bus)?.map_or(Status::Offline, |(_, status)| status))
 }
 
 pub fn action(id: &str) -> Result<String, String> {
@@ -144,9 +225,9 @@ pub fn action(id: &str) -> Result<String, String> {
         _ => return Err("Unknown action".into()),
     };
     let bus = connect().map_err(|_| "Session bus unavailable")?;
-    let player = owner(&bus)
+    let (player, _) = select(&bus)
         .map_err(|_| "Cannot reach Spotify")?
-        .ok_or("Open Spotify Desktop first")?;
+        .ok_or("Play Spotify on desktop or web first")?;
     bus.call_method(Some(player.as_str()), PATH, Some(INTERFACE), method, &())
         .map_err(|_| "Spotify could not perform this action")?;
     Ok("Sent to Spotify".into())
@@ -201,6 +282,70 @@ mod tests {
         assert!(!spotify("org.mpris.MediaPlayer2.firefox"));
     }
     #[test]
+    fn identifies_spotify_web_without_matching_unrelated_tabs() {
+        assert!(web_source("https://open.spotify.com/track/1", "", "Song"));
+        assert!(web_source("blob:https://open.spotify.com/123", "", "Song"));
+        assert!(web_source("about:blank", "", "Song · Spotify Web"));
+        assert!(!web_source("about:blank", "", "Other tab"));
+        assert!(!web_source(
+            "blob:https://other.example/123",
+            "",
+            "Song · Spotify Web"
+        ));
+        assert!(!web_source(
+            "https://other.example/",
+            "",
+            "Song · Spotify Web"
+        ));
+        assert!(web_source("", "https://i.scdn.co/image/abc", "Song"));
+        assert!(web_source(
+            "",
+            "data:image/png;base64,",
+            "Song · Spotify Web"
+        ));
+        assert!(!web_source(
+            "https://open.spotify.com.example.org",
+            "",
+            "Song"
+        ));
+        assert!(!web_source(
+            "https://youtube.com",
+            "https://i.scdn.co/image/abc",
+            "Song"
+        ));
+        assert!(!web_source(
+            "",
+            "data:image/png;base64,",
+            "Spotify playlist"
+        ));
+    }
+    #[test]
+    fn playing_web_beats_paused_desktop_and_strips_the_marker() {
+        use zbus::zvariant::Str;
+        let session = |title: &'static str, playing: bool| {
+            Properties::from([
+                (
+                    "PlaybackStatus".into(),
+                    OwnedValue::from(Str::from(if playing { "Playing" } else { "Paused" })),
+                ),
+                (
+                    "Metadata".into(),
+                    OwnedValue::from(Properties::from([(
+                        "xesam:title".into(),
+                        OwnedValue::from(Str::from(title)),
+                    )])),
+                ),
+            ])
+        };
+        assert!(decode(session("Other tab", true), false).is_none());
+        let web = decode(session("Night · Spotify Web", true), false).unwrap();
+        let desktop = decode(session("Day", false), true).unwrap();
+        assert!(priority(&web, false) > priority(&desktop, true));
+        assert!(priority(&web, true) > priority(&web, false));
+        assert!(matches!(web,Status::Song(t) if t.title=="Night"));
+    }
+
+    #[test]
     fn reads_mpris_metadata_and_microseconds() {
         use zbus::zvariant::{Str, Value};
         let metadata = Properties::from([
@@ -222,7 +367,7 @@ mod tests {
             ),
             ("Position".into(), OwnedValue::from(83_500_000_i64)),
         ]);
-        let Status::Song(song) = decode(props) else {
+        let Some(Status::Song(song)) = decode(props, true) else {
             panic!("expected a track")
         };
         assert_eq!(song.title, "Coastal Lights");
@@ -230,7 +375,10 @@ mod tests {
         assert_eq!(song.elapsed(), Some(83));
         assert_eq!(song.duration, 222);
         assert!(!song.playing);
-        assert!(matches!(decode(Properties::new()), Status::Idle));
+        assert!(matches!(
+            decode(Properties::new(), true),
+            Some(Status::Idle)
+        ));
     }
 
     #[test]

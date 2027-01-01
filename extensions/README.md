@@ -65,6 +65,20 @@ Only remaining percentages, reset timestamps and the update time are cached, in 
 
 ## Spotify
 
-Install **Spotify** under **Settings → Widgets** and choose the desktop or Notification Center. Start Spotify Desktop in the same Linux session. The widget reads track details, playback state and timing over the local MPRIS session bus. It draws its own record illustration and never requests account credentials or fetches album art.
+Install **Spotify** under **Settings → Widgets** and choose the desktop or Notification Center. Start Spotify Desktop or play a track at [Spotify Web](https://open.spotify.com) in the same Linux session. The widget reads track details, playback state and timing over the local MPRIS session bus. It draws its own record illustration and never requests account credentials or fetches album art.
 
-Use **Configure** for Previous, Play / Pause and Next. The current card protocol displays frames without forwarding clicks. Browser tabs, remote playback devices without a local Spotify player, and other media apps are ignored. The widget shows an idle state when Spotify is closed.
+Use **Configure** for Previous, Play / Pause and Next. The current card protocol displays frames without forwarding clicks. The widget prefers playing sessions to paused ones. Desktop wins ties. Web detection uses the Spotify page URL or, when that is missing, Spotify artwork hostnames or the optional helper marker. Only the active media session exposed by the browser can be detected.
+
+### Spotify Web on Linux
+
+Try playback first. Ferron checks every MPRIS player without a browser allowlist. Automatic detection works when the player provides a Spotify page, blob or track URL, or recognizable Spotify artwork when the page URL is unavailable.
+
+If your browser hides those details, enable its system media controls and choose **one** helper option. This requires a browser that supports Media Session and exports track titles to Linux MPRIS.
+
+| Browser | Helper setup |
+| --- | --- |
+| Chrome, Chromium, Brave, Edge, Vivaldi and compatible browsers | In the extensions manager enable developer mode, select **Load unpacked**, and choose [web-helper](crates/spotify-widget/web-helper). |
+| Firefox and compatible browsers | For a session test, use `about:debugging#/runtime/this-firefox` → **Load Temporary Add-on** → [manifest.json](crates/spotify-widget/web-helper/manifest.json). For persistent use, install the userscript below. |
+| Other browsers with userscript support | Import [identify.user.js](crates/spotify-widget/web-helper/identify.user.js) into a userscript manager that runs in the page context. |
+
+Reload Spotify Web and play a track. The helper runs only on open.spotify.com and adds “ · Spotify Web” to Media Session titles. Ferron removes this suffix in the widget. Other system media controls may show it. The helper makes no network requests. Browsers that expose no MPRIS session or suppress track titles cannot be read this way.
