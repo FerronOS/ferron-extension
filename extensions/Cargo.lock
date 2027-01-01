@@ -231,6 +231,28 @@ dependencies = [
 ]
 
 [[package]]
+name = "ferron-antigravity-topbar"
+version = "0.1.0"
+dependencies = [
+ "ferron-antigravity-widget",
+ "ferron-extension-sdk",
+ "ferron-ui",
+]
+
+[[package]]
+name = "ferron-antigravity-widget"
+version = "0.1.0"
+dependencies = [
+ "chrono",
+ "ferron-codex-widget",
+ "ferron-extension-sdk",
+ "ferron-themes",
+ "ferron-ui",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "ferron-calendar-widget"
 version = "0.2.0"
 dependencies = [
