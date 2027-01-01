@@ -62,3 +62,9 @@ FERRON_CATALOG_DIR="$PWD/public/v2" ferron-settings --widgets
 Install Claude Code usage in Widgets or Claude Code limits in Top Bar, choose **Configure**, then **Connect Claude Code**, and restart Claude Code. This adds the command `ferron-shell --claude-status` to Claude Code's status line. The shell passes it on to the installed extension and must be on PATH. Disconnect removes just the Ferron status line. Custom status lines are preserved. For a custom script, send a copy of its original JSON input to this command and discard its stdout.
 
 Only remaining percentages, reset timestamps and the update time are cached, in `$XDG_CACHE_HOME/ferron/claude-usage.json` (default `~/.cache/ferron`). Limits depend on the data Claude Code supplies. An em dash indicates missing or expired data. The orange mark uses the [Claude SVG from Simple Icons](https://github.com/simple-icons/simple-icons/blob/develop/icons/claude.svg).
+
+## Spotify
+
+Install **Spotify** under **Settings → Widgets** and choose the desktop or Notification Center. Start Spotify Desktop in the same Linux session. The widget reads track details, playback state and timing over the local MPRIS session bus. It draws its own record illustration and never requests account credentials or fetches album art.
+
+Use **Configure** for Previous, Play / Pause and Next. The current card protocol displays frames without forwarding clicks. Browser tabs, remote playback devices without a local Spotify player, and other media apps are ignored. The widget shows an idle state when Spotify is closed.

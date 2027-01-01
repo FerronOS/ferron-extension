@@ -1,0 +1,19 @@
+schema = 2
+id = "spotify-widget"
+name = "Spotify"
+kind = "widget"
+version = "0.1.0"
+description = "Show the track, artist and progress from Spotify Desktop. Playback controls are available in Configure."
+keywords = ["music", "audio", "now playing", "media", "mpris"]
+
+[[actions]]
+id = "previous"
+label = "Previous"
+
+[[actions]]
+id = "play-pause"
+label = "Play / Pause"
+
+[[actions]]
+id = "next"
+label = "Next"
